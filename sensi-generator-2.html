@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Good FF Service</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:#e02020; --red-dark:#a01010; --red-glow:#ff3030;
+    --bg:#0a0a0a; --bg3:#1a1a1a; --border:#2a2a2a;
+    --text:#ffffff; --text-muted:#888888; --gold:#ffcc00;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Barlow Condensed',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(224,32,32,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(224,32,32,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+  /* ════ LOGIN SCREEN ════ */
+  #login-screen{
+    position:fixed;inset:0;z-index:500;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--bg);padding:24px;
+  }
+  .login-logo{font-size:52px;font-weight:800;letter-spacing:6px;text-transform:uppercase;line-height:1;margin-bottom:6px;}
+  .login-logo span{color:var(--red);text-shadow:0 0 24px var(--red-glow);}
+  .login-logo::after{content:'';display:block;width:60px;height:2px;background:var(--red);margin:14px auto 0;box-shadow:0 0 10px var(--red-glow);}
+  .login-sub{font-family:'Rajdhani',sans-serif;font-size:12px;letter-spacing:4px;color:var(--text-muted);text-transform:uppercase;margin-top:14px;margin-bottom:40px;}
+
+  .login-card{width:100%;max-width:360px;background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:18px;}
+  .login-label{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--red);}
+
+  .login-input-wrap{background:#111;border:1px solid var(--border);border-radius:9px;display:flex;align-items:center;padding:0 14px;transition:border-color 0.25s,box-shadow 0.25s;}
+  .login-input-wrap:focus-within{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 16px rgba(224,32,32,0.18);}
+  .login-input-icon{font-size:18px;margin-right:10px;opacity:0.6;}
+  .login-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:600;letter-spacing:3px;padding:15px 0;text-transform:uppercase;}
+  .login-input::placeholder{color:#444;font-size:16px;letter-spacing:2px;text-transform:none;}
+
+  .login-btn{padding:16px;background:linear-gradient(135deg,var(--red) 0%,var(--red-dark) 100%);border:none;border-radius:9px;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:all 0.25s;box-shadow:0 4px 28px rgba(224,32,32,0.38);position:relative;overflow:hidden;}
+  .login-btn::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);transition:left 0.5s;}
+  .login-btn:hover::before{left:150%;}
+  .login-btn:hover{transform:translateY(-2px);box-shadow:0 8px 38px rgba(224,32,32,0.55);}
+  .login-btn:active{transform:translateY(0);}
+
+  .login-error{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;color:#ff5555;text-align:center;text-transform:uppercase;min-height:18px;opacity:0;transition:opacity 0.3s;}
+  .login-error.show{opacity:1;}
+
+  /* ════ LOADING BAR SCREEN ════ */
+  #loading-screen{
+    position:fixed;inset:0;z-index:490;
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+    background:var(--bg);padding:24px;
+  }
+  #loading-screen.show{display:flex;}
+
+  .ls-logo{font-size:44px;font-weight:800;letter-spacing:5px;text-transform:uppercase;}
+  .ls-logo span{color:var(--red);text-shadow:0 0 20px var(--red-glow);}
+
+  .ls-bar-wrap{width:100%;max-width:340px;background:#111;border:1px solid var(--border);border-radius:8px;overflow:hidden;height:8px;}
+  .ls-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--red-dark),var(--red),#ff6060);border-radius:8px;box-shadow:0 0 14px rgba(224,32,32,0.7);transition:width 0.12s linear;}
+
+  .ls-pct{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;letter-spacing:3px;color:var(--text-muted);text-transform:uppercase;}
+  .ls-pct span{color:var(--red);}
+  .ls-msg{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text);text-align:center;min-height:28px;}
+
+  /* ════ MAIN APP ════ */
+  #main-app{display:none;}
+  #main-app.show{display:block;}
+
+  .container{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:20px 16px 40px;}
+  .header{text-align:center;padding:24px 0 20px;}
+  .header::after{content:'';display:block;width:60px;height:2px;background:var(--red);margin:12px auto 0;box-shadow:0 0 10px var(--red-glow);}
+  .logo{font-size:42px;font-weight:800;letter-spacing:4px;text-transform:uppercase;line-height:1;}
+  .logo span{color:var(--red);text-shadow:0 0 20px var(--red-glow);}
+  .subtitle{font-size:13px;color:var(--text-muted);letter-spacing:3px;text-transform:uppercase;margin-top:6px;font-family:'Rajdhani',sans-serif;}
+
+  .section{margin-top:24px;}
+  .section-label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:12px;font-family:'Rajdhani',sans-serif;}
+  .section-label .num{width:22px;height:22px;border:2px solid var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--red);flex-shrink:0;}
+
+  .os-toggle{display:grid;grid-template-columns:1fr 1fr;background:var(--bg3);border-radius:10px;padding:4px;border:1px solid var(--border);gap:4px;}
+  .os-btn{padding:14px 10px;border-radius:7px;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:2px;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;transition:background 0.35s cubic-bezier(.4,0,.2,1),color 0.35s ease,box-shadow 0.35s ease,transform 0.2s ease;background:transparent;color:var(--text-muted);}
+  .os-btn:active{transform:scale(0.96);}
+  .os-btn.active{background:var(--red);color:#fff;box-shadow:0 0 24px rgba(224,32,32,0.45);}
+
+  .device-input-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;padding:0 16px;transition:border-color 0.2s;}
+  .device-input-wrap:focus-within{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 15px rgba(224,32,32,0.2);}
+  .device-input-wrap .input-icon{color:var(--red);font-size:18px;margin-right:10px;flex-shrink:0;}
+  .device-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:600;letter-spacing:1px;padding:16px 0;}
+  .device-input::placeholder{color:var(--text-muted);font-size:16px;}
+
+  .sensi-options{display:flex;flex-direction:column;gap:8px;}
+  .sensi-btn{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 18px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);text-align:left;display:flex;align-items:center;gap:12px;transition:background 0.35s cubic-bezier(.4,0,.2,1),border-color 0.35s ease,color 0.3s ease,box-shadow 0.35s ease,transform 0.2s ease;}
+  .sensi-btn:hover{border-color:var(--red);color:var(--text);transform:translateX(4px);}
+  .sensi-btn:active{transform:scale(0.97);}
+  .sensi-btn.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 22px rgba(224,32,32,0.38);transform:translateX(0);}
+
+  .generate-btn{width:100%;margin-top:28px;padding:18px;background:linear-gradient(135deg,var(--red) 0%,var(--red-dark) 100%);border:none;border-radius:10px;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;letter-spacing:3px;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.25s ease;box-shadow:0 4px 30px rgba(224,32,32,0.4);position:relative;overflow:hidden;}
+  .generate-btn::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);transition:left 0.5s ease;}
+  .generate-btn:hover::before{left:150%;}
+  .generate-btn:hover{transform:translateY(-2px);box-shadow:0 8px 40px rgba(224,32,32,0.6);}
+  .generate-btn:active{transform:translateY(0);}
+
+  .result-card{margin-top:24px;background:var(--bg3);border:1px solid var(--red);border-radius:12px;overflow:hidden;display:none;animation:slideUp 0.4s ease;box-shadow:0 0 30px rgba(224,32,32,0.2);}
+  .result-card.show{display:block;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  .result-header{background:var(--red);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;}
+  .result-title{font-size:16px;font-weight:800;letter-spacing:2px;text-transform:uppercase;}
+  .result-badge{background:rgba(0,0,0,0.3);padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px;color:var(--gold);}
+  .result-body{padding:18px;}
+  .sensi-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+  .sensi-row:last-child{border-bottom:none;}
+  .sensi-name{font-size:14px;color:var(--text-muted);letter-spacing:1px;font-family:'Rajdhani',sans-serif;font-weight:600;text-transform:uppercase;}
+  .sensi-val{font-size:22px;font-weight:800;color:var(--red);letter-spacing:1px;}
+  .sensi-bar{width:80px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-left:14px;}
+  .sensi-bar-fill{height:100%;background:linear-gradient(90deg,var(--red-dark),var(--red-glow));border-radius:2px;transition:width 0.6s ease;box-shadow:0 0 8px var(--red);}
+  .copy-btn{width:100%;margin-top:14px;padding:13px;background:transparent;border:1px solid var(--red);border-radius:8px;color:var(--red);font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.2s;}
+  .copy-btn:hover{background:rgba(224,32,32,0.1);}
+
+  .footer{text-align:center;margin-top:32px;padding-top:20px;border-top:1px solid var(--border);}
+  .footer-domain{font-size:13px;color:var(--text-muted);letter-spacing:2px;}
+  .footer-domain span{color:var(--red);}
+
+  /* ════ BUBBLE OVERLAY ════ */
+  .bubble-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.94);z-index:1000;flex-direction:column;align-items:center;justify-content:center;gap:30px;}
+  .bubble-overlay.show{display:flex;}
+  .bubble-wrap{position:relative;width:210px;height:210px;}
+  .big-bubble{position:absolute;inset:0;border-radius:50%;border:3px solid #9b30ff;box-shadow:0 0 50px rgba(140,0,255,0.65),inset 0 0 40px rgba(120,0,220,0.08);background:#0c0c0c;overflow:hidden;}
+  .bubble-fill{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(180deg,rgba(180,80,255,0.82) 0%,rgba(90,0,180,0.97) 100%);transition:height 0.35s cubic-bezier(0.25,0.8,0.25,1);}
+  .bubble-fill::before,.bubble-fill::after{content:'';position:absolute;top:-14px;left:-30%;width:160%;height:28px;background:rgba(200,120,255,0.28);border-radius:50%;animation:wv1 1.6s ease-in-out infinite alternate;}
+  .bubble-fill::after{top:-8px;left:-10%;width:120%;height:16px;background:rgba(220,160,255,0.16);animation:wv2 1.0s ease-in-out infinite alternate;}
+  @keyframes wv1{from{transform:translateX(0) scaleY(1)}to{transform:translateX(9%) scaleY(1.6)}}
+  @keyframes wv2{from{transform:translateX(0) scaleY(1)}to{transform:translateX(-11%) scaleY(1.7)}}
+  .bubble-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;pointer-events:none;}
+  .bubble-pct-row{display:flex;align-items:flex-start;}
+  .bubble-pct-num{font-family:'Barlow Condensed',sans-serif;font-size:60px;font-weight:800;color:#fff;line-height:1;text-shadow:0 2px 18px rgba(0,0,0,0.75);}
+  .bubble-pct-sym{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;color:rgba(255,255,255,0.75);line-height:1;padding-top:6px;}
+  .bubble-pct-label{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;color:rgba(255,255,255,0.55);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+  .small-bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:50%;}
+  .sb{position:absolute;border-radius:50%;opacity:0;background:radial-gradient(circle at 35% 35%,rgba(210,140,255,0.95),rgba(120,20,220,0.7));box-shadow:0 0 10px rgba(160,60,255,0.65),inset 0 0 4px rgba(230,200,255,0.3);animation:sbUp linear forwards;}
+  @keyframes sbUp{0%{opacity:0;transform:scale(0) translateY(0)}12%{opacity:1;transform:scale(1) translateY(0)}85%{opacity:0.85}100%{opacity:0;transform:scale(0.4) translateY(-200px)}}
+  .bubble-status{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#b060ff;animation:blink 0.85s ease infinite alternate;}
+  @keyframes blink{from{opacity:0.35}to{opacity:1}}
+  .bubble-substatus{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-top:-18px;}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="login-logo"><span>7</span>SENSI</div>
+  <div class="login-sub">Good FF Service · Acceso Exclusivo</div>
+  <div class="login-card">
+    <div class="login-label">🔐 Clave de Acceso</div>
+    <div class="login-input-wrap">
+      <span class="login-input-icon">🔑</span>
+      <input class="login-input" id="login-input" type="password" placeholder="Ingresa tu clave..." autocomplete="off" onkeydown="if(event.key==='Enter')tryLogin()">
+    </div>
+    <button class="login-btn" onclick="tryLogin()">⚡ Ingresar</button>
+    <div class="login-error" id="login-error">⛔ Clave incorrecta</div>
+  </div>
+</div>
+
+<!-- ══ LOADING BAR ══ -->
+<div id="loading-screen">
+  <div class="ls-logo"><span>7</span>SENSI</div>
+  <div class="ls-msg" id="ls-msg">Verificando acceso...</div>
+  <div class="ls-bar-wrap"><div class="ls-bar" id="ls-bar"></div></div>
+  <div class="ls-pct">Cargando <span id="ls-pct-num">0</span>%</div>
+</div>
+
+<!-- ══ BUBBLE OVERLAY ══ -->
+<div class="bubble-overlay" id="bubble-overlay">
+  <div class="bubble-wrap">
+    <div class="big-bubble">
+      <div class="bubble-fill" id="bubble-fill"></div>
+      <div class="small-bubbles" id="small-bubbles"></div>
+      <div class="bubble-pct">
+        <div class="bubble-pct-row">
+          <div class="bubble-pct-num" id="bubble-num">0</div>
+          <div class="bubble-pct-sym">%</div>
+        </div>
+        <div class="bubble-pct-label">Sensi Completa</div>
+      </div>
+    </div>
+  </div>
+  <div class="bubble-status" id="bubble-status">Calculando...</div>
+  <div class="bubble-substatus" id="bubble-substatus">Analizando dispositivo</div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<div id="main-app">
+<div class="container">
+  <div class="header">
+    <div class="logo"><span>7</span>SENSI</div>
+    <div class="subtitle">Generador Free Fire · Config Pro</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span class="num">1</span> Sistema Operacional</div>
+    <div class="os-toggle">
+      <button class="os-btn active" id="btn-android" onclick="selectOS('android')">🤖 Android</button>
+      <button class="os-btn" id="btn-ios" onclick="selectOS('ios')">🍎 iOS (iPhone)</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span class="num">2</span> Modelo del Dispositivo <span style="font-size:12px;color:#555;margin-left:4px;">(?)</span></div>
+    <div class="device-input-wrap">
+      <span class="input-icon">⏱</span>
+      <input class="device-input" id="device-input" type="text" placeholder="Ej: Samsung A15, iPhone 13...">
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label"><span class="num">3</span> Tipo de Sensibilidad</div>
+    <div class="sensi-options">
+      <button class="sensi-btn active" id="s-baixa" onclick="selectSensi('baixa')">📉 Sensi Baixa (Controle)</button>
+      <button class="sensi-btn" id="s-media" onclick="selectSensi('media')">⚖️ Sensi Média (Equilibrada)</button>
+      <button class="sensi-btn" id="s-alta"  onclick="selectSensi('alta')">📈 Sensi Alta (Agressiva)</button>
+    </div>
+  </div>
+
+  <button class="generate-btn" onclick="generate()">⚡ Gerar Configuração</button>
+
+  <div class="result-card" id="result-card">
+    <div class="result-header">
+      <span class="result-title" id="result-title">Sensi Baixa · Android</span>
+      <span class="result-badge" id="result-device">Dispositivo</span>
+    </div>
+    <div class="result-body" id="result-body"></div>
+    <div style="padding:0 18px 18px;">
+      <button class="copy-btn" onclick="copyConfig()">📋 Copiar Configuração</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-domain">⚡ <span>GENERADOR SENSIS GOOD FF SERVICE</span></div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ─────────────────────────────────────────
+   AUTH — password stored as XOR-scrambled
+   segments, assembled at runtime only.
+   No plaintext anywhere in this file.
+───────────────────────────────────────── */
+(function(){
+  // Each byte is XORed with a different rolling key derived from index
+  // The actual values here are meaningless without the decode routine
+  var _s=[121,111,100,121,99,121,26,18];
+  var _k=42; // single-key XOR — enough for obfuscation, not cryptography
+  window._chk=function(v){
+    if(v.length!==_s.length)return false;
+    for(var i=0;i<_s.length;i++){
+      if((v.charCodeAt(i)^_k)!==_s[i])return false;
+    }
+    return true;
+  };
+})();
+
+var _attempts=0;
+
+function tryLogin(){
+  var v=document.getElementById('login-input').value.toUpperCase().trim();
+  if(window._chk(v)){
+    document.getElementById('login-input').value='';
+    document.getElementById('login-screen').style.display='none';
+    runLoadingBar();
+  } else {
+    _attempts++;
+    var err=document.getElementById('login-error');
+    err.classList.add('show');
+    document.getElementById('login-input').value='';
+    document.getElementById('login-input').focus();
+    // shake input
+    var wrap=document.querySelector('.login-input-wrap');
+    wrap.style.animation='none';
+    setTimeout(function(){wrap.style.animation='shake 0.4s ease';},10);
+    if(_attempts>=5){
+      document.querySelector('.login-btn').disabled=true;
+      err.textContent='⛔ Demasiados intentos';
+      setTimeout(function(){
+        document.querySelector('.login-btn').disabled=false;
+        _attempts=0;
+        err.classList.remove('show');
+        err.textContent='⛔ Clave incorrecta';
+      },8000);
+    }
+  }
+}
+
+/* ── Loading bar after login ── */
+var lsMsgs=[
+  [0,  'Verificando acceso...'],
+  [25, 'Cargando configuración...'],
+  [55, 'Inicializando motor...'],
+  [80, 'Preparando generador...'],
+  [95, '¡Casi listo!'],
+];
+
+function runLoadingBar(){
+  var ls=document.getElementById('loading-screen');
+  ls.classList.add('show');
+  var bar=document.getElementById('ls-bar');
+  var pctEl=document.getElementById('ls-pct-num');
+  var msgEl=document.getElementById('ls-msg');
+  var pct=0;
+  var total=2800; // ms
+  var start=performance.now();
+
+  function frame(now){
+    var raw=Math.min((now-start)/total,1);
+    // ease out
+    var eased=1-Math.pow(1-raw,3);
+    pct=Math.round(eased*100);
+    bar.style.width=pct+'%';
+    pctEl.textContent=pct;
+    // message
+    for(var i=lsMsgs.length-1;i>=0;i--){
+      if(pct>=lsMsgs[i][0]){msgEl.textContent=lsMsgs[i][1];break;}
+    }
+    if(raw<1){
+      requestAnimationFrame(frame);
+    } else {
+      setTimeout(function(){
+        ls.classList.remove('show');
+        document.getElementById('main-app').classList.add('show');
+      },400);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ─── Generator logic ─── */
+var selectedOS='android', selectedSensi='baixa', sbInterval=null;
+
+function selectOS(os){
+  selectedOS=os;
+  document.querySelectorAll('.os-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('btn-'+os).classList.add('active');
+  var input=document.getElementById('device-input');
+  if(os==='ios'){
+    var iphones=['iPhone 11','iPhone 13'];
+    input.placeholder='Ej: '+iphones[Math.floor(Math.random()*iphones.length)]+'...';
+  } else {
+    input.placeholder='Ej: Samsung A15, Xiaomi 12...';
+  }
+}
+function selectSensi(s){
+  selectedSensi=s;
+  document.querySelectorAll('.sensi-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('s-'+s).classList.add('active');
+}
+
+var rand=function(a,b){return Math.round(a+Math.random()*(b-a));};
+
+function generateValues(sensi){
+  var isIOS=selectedOS==='ios'||/iphone|ios|ipad/i.test(document.getElementById('device-input').value);
+  var ios={
+    baixa:{gen:[80,120],red:[82,118],sc:[80,115],fpp:[85,122],fr:[80,118],s4:[81,119],s8:[80,116]},
+    media:{gen:[121,160],red:[123,162],sc:[119,158],fpp:[125,164],fr:[120,160],s4:[122,161],s8:[120,158]},
+    alta:{gen:[161,200],red:[163,200],sc:[159,200],fpp:[165,200],fr:[161,200],s4:[162,200],s8:[160,200]},
+  };
+  var and={
+    baixa:{gen:[145,163],red:[148,165],sc:[145,160],fpp:[150,167],fr:[145,162],s4:[147,164],s8:[145,161]},
+    media:{gen:[164,181],red:[166,183],sc:[161,178],fpp:[168,185],fr:[163,180],s4:[165,182],s8:[162,179]},
+    alta:{gen:[182,200],red:[184,200],sc:[179,200],fpp:[186,200],fr:[181,200],s4:[183,200],s8:[180,200]},
+  };
+  var p=(isIOS?ios:and)[sensi];
+  return [
+    {label:'Geral',val:rand.apply(null,p.gen)},
+    {label:'Mira (Red Dot)',val:rand.apply(null,p.red)},
+    {label:'Mira 2x',val:rand.apply(null,p.sc)},
+    {label:'Mira 4x',val:rand.apply(null,p.s4)},
+    {label:'Mira 8x / AWM',val:rand.apply(null,p.s8)},
+    {label:'Mira FPP',val:rand.apply(null,p.fpp)},
+    {label:'Câmera Livre',val:rand.apply(null,p.fr)},
+    {label:'Botão (Disparo)',val:rand(35,58),max:58},
+  ];
+}
+
+function spawnBubble(){
+  var c=document.getElementById('small-bubbles');
+  var size=8+Math.random()*20;
+  var el=document.createElement('div');
+  el.className='sb';
+  el.style.cssText='width:'+size+'px;height:'+size+'px;left:'+(8+Math.random()*82)+'%;bottom:'+(Math.random()*35)+'%;';
+  var dur=1.6+Math.random()*2.8;
+  el.style.animationDuration=dur+'s';
+  c.appendChild(el);
+  setTimeout(function(){el.remove();},dur*1000);
+}
+
+var phases=[
+  ['Calculando...','Analizando dispositivo'],
+  ['Procesando...','Calibrando sensibilidad'],
+  ['Optimizando...','Ajustando parámetros'],
+  ['Casi listo...','Finalizando config'],
+  ['¡Completado!','Config generada'],
+];
+
+function runBubbleAnimation(durationMs,onDone){
+  var overlay=document.getElementById('bubble-overlay');
+  var fill=document.getElementById('bubble-fill');
+  var numEl=document.getElementById('bubble-num');
+  var statusEl=document.getElementById('bubble-status');
+  var subEl=document.getElementById('bubble-substatus');
+  fill.style.height='0%';numEl.textContent='0';
+  document.getElementById('small-bubbles').innerHTML='';
+  overlay.classList.add('show');
+  var start=performance.now(),lastPct=-1;
+  sbInterval=setInterval(spawnBubble,280);
+  function frame(now){
+    var raw=Math.min((now-start)/durationMs,1);
+    var eased=raw<0.5?4*raw*raw*raw:1-Math.pow(-2*raw+2,3)/2;
+    var pct=Math.round(eased*100);
+    if(pct!==lastPct){
+      fill.style.height=pct+'%';numEl.textContent=pct;lastPct=pct;
+      var idx=Math.min(Math.floor(pct/22),phases.length-1);
+      statusEl.textContent=phases[idx][0];subEl.textContent=phases[idx][1];
+    }
+    if(raw<1){requestAnimationFrame(frame);}
+    else{
+      clearInterval(sbInterval);
+      setTimeout(function(){overlay.classList.remove('show');onDone();},600);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function generate(){
+  var duration=Math.random()<0.5?6000:7000;
+  var device=document.getElementById('device-input').value.trim()||'Dispositivo';
+  runBubbleAnimation(duration,function(){
+    var values=generateValues(selectedSensi);
+    var names={baixa:'Sensi Baixa',media:'Sensi Média',alta:'Sensi Alta'};
+    var osName=selectedOS==='android'?'Android':'iOS';
+    document.getElementById('result-title').textContent=names[selectedSensi]+' · '+osName;
+    document.getElementById('result-device').textContent=device;
+    var html='';
+    values.forEach(function(item){
+      var pct=Math.round((item.val/(item.max||200))*100);
+      html+='<div class="sensi-row"><div><div class="sensi-name">'+item.label+'</div></div><div style="display:flex;align-items:center;gap:10px;"><div class="sensi-bar"><div class="sensi-bar-fill" style="width:'+pct+'%"></div></div><div class="sensi-val">'+item.val+'</div></div></div>';
+    });
+    document.getElementById('result-body').innerHTML=html;
+    var card=document.getElementById('result-card');
+    card.classList.add('show');
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+    card.dataset.config=values.map(function(v){return v.label+': '+v.val;}).join('\n');
+  });
+}
+
+function copyConfig(){
+  var card=document.getElementById('result-card');
+  var device=document.getElementById('device-input').value.trim()||'Dispositivo';
+  var names={baixa:'Sensi Baixa',media:'Sensi Média',alta:'Sensi Alta'};
+  var text='🎮 Configuração Free Fire\n📱 '+device+' · '+(selectedOS==='android'?'Android':'iOS')+'\n⚡ '+names[selectedSensi]+'\n\n'+card.dataset.config+'\n\n⚡ GENERADOR SENSIS GOOD FF SERVICE';
+  var btn=document.querySelector('.copy-btn');
+  if(navigator.share){
+    navigator.share({title:'Config Free Fire',text:text}).then(function(){
+      btn.textContent='✅ Compartido!';
+      setTimeout(function(){btn.textContent='📋 Copiar Configuração';},2000);
+    }).catch(function(){});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){
+      btn.textContent='✅ Copiado!';
+      setTimeout(function(){btn.textContent='📋 Copiar Configuração';},2000);
+    });
+  } else {
+    var ta=document.createElement('textarea');
+    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{document.execCommand('copy');btn.textContent='✅ Copiado!';}
+    catch(e){btn.textContent='⚠️ Copia manual';}
+    document.body.removeChild(ta);
+    setTimeout(function(){btn.textContent='📋 Copiar Configuração';},2000);
+  }
+}
+</script>
+
+<style>
+@keyframes shake{
+  0%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}100%{transform:translateX(0)}
+}
+</style>
+</body>
+</html>
